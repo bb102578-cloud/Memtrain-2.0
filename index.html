@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0d0d0d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="MemTrain">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="description" content="Hands-free short-term memory trainer">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>MemTrain – Memory Trainer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Montserrat:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0d0d0d; --bg2: #141414; --bg3: #1c1c1c;
+  --gold: #c9a84c; --gold2: #e8c97a; --ivory: #f5f0e8;
+  --muted: #888; --muted2: #555; --border: rgba(201,168,76,0.18);
+  --success: #5aaa80; --danger: #cc5555; --r: 10px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; }
+body {
+  background: var(--bg); color: var(--ivory);
+  font-family: 'Montserrat', sans-serif;
+  min-height: 100vh; max-width: 480px;
+  margin: 0 auto; padding-bottom: 80px; overflow-x: hidden;
+}
+body::before {
+  content: ''; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+}
+.page { position: relative; z-index: 1; display: none; padding: 28px 22px; }
+.page.active { display: block; }
+
+/* NAV */
+nav {
+  position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+  width: 100%; max-width: 480px; z-index: 100;
+  background: rgba(13,13,13,0.97); border-top: 1px solid var(--border);
+  display: flex; padding: 10px 0 20px;
+}
+.nb {
+  flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px;
+  background: none; border: none; cursor: pointer; color: var(--muted);
+  font-family: 'Montserrat', sans-serif; font-size: 9px; letter-spacing: 1.5px; text-transform: uppercase;
+}
+.nb .ni { font-size: 20px; }
+.nb.active { color: var(--gold); }
+
+/* UNLOCK */
+#pgUnlock {
+  position: fixed; inset: 0; z-index: 999; background: var(--bg);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center; padding: 48px 32px; gap: 24px;
+}
+.uline { width: 48px; height: 1px; background: var(--gold); margin: 0 auto; }
+.uem { font-size: 64px; filter: drop-shadow(0 0 24px rgba(201,168,76,0.45)); }
+.utitle { font-family: 'Cormorant Garamond', serif; font-size: 40px; font-weight: 300; letter-spacing: 2px; line-height: 1.15; }
+.usub { font-size: 12px; color: var(--muted); letter-spacing: 1px; line-height: 1.9; max-width: 270px; }
+#btnUnlock {
+  padding: 16px 52px; border-radius: 4px; background: transparent;
+  border: 1px solid var(--gold); color: var(--gold);
+  font-family: 'Montserrat', sans-serif; font-size: 11px; font-weight: 700;
+  letter-spacing: 3px; text-transform: uppercase; cursor: pointer;
+}
+#btnUnlock:active { background: rgba(201,168,76,0.1); }
+
+/* HOME */
+.topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 32px; }
+.wordmark { font-family: 'Cormorant Garamond', serif; font-size: 20px; font-weight: 300; letter-spacing: 4px; color: var(--gold); text-transform: uppercase; }
+.badge { font-size: 10px; font-weight: 500; letter-spacing: 2px; padding: 4px 14px; border-radius: 2px; border: 1px solid var(--border); color: var(--gold); background: rgba(201,168,76,0.06); }
+.home-hero { text-align: center; padding: 8px 0 32px; }
+.home-hero h1 { font-family: 'Cormorant Garamond', serif; font-size: 40px; font-weight: 300; line-height: 1.15; letter-spacing: 1px; margin-bottom: 12px; }
+.home-hero h1 em { font-style: italic; color: var(--gold2); }
+.home-hero p { font-size: 12px; color: var(--muted); letter-spacing: 0.5px; line-height: 1.8; }
+.divider { height: 1px; background: var(--border); margin: 4px 0 22px; }
+.mode-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 26px; }
+.mcard {
+  display: flex; align-items: center; gap: 16px;
+  background: var(--bg2); border: 1px solid rgba(255,255,255,0.05);
+  border-radius: var(--r); padding: 16px 18px; cursor: pointer;
+  transition: border-color 0.2s, background 0.2s; -webkit-user-select: none; user-select: none;
+}
+.mcard:active { border-color: var(--gold); background: rgba(201,168,76,0.06); }
+.mcard .mi { font-size: 26px; width: 36px; text-align: center; flex-shrink: 0; }
+.mcard .mn { font-size: 13px; font-weight: 700; letter-spacing: 0.5px; margin-bottom: 3px; }
+.mcard .md { font-size: 11px; color: var(--muted); letter-spacing: 0.3px; line-height: 1.4; }
+.mcard .ma { margin-left: auto; color: var(--gold); font-size: 18px; opacity: 0.5; }
+.stats-row { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; }
+.sbox { background: var(--bg2); border: 1px solid rgba(255,255,255,0.05); border-radius: var(--r); padding: 14px 8px; text-align: center; }
+.sbox .sv { font-family: 'Cormorant Garamond', serif; font-size: 28px; font-weight: 300; color: var(--gold); }
+.sbox .sl { font-size: 9px; letter-spacing: 2px; color: var(--muted); margin-top: 2px; text-transform: uppercase; }
+
+/* GAME */
+.g-topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+.g-mode { font-size: 10px; letter-spacing: 3px; color: var(--gold); text-transform: uppercase; font-weight: 500; }
+.phase-bar { display: flex; gap: 5px; margin-bottom: 16px; }
+.pdot { flex: 1; height: 2px; border-radius: 1px; background: rgba(255,255,255,0.07); transition: background 0.4s; }
+.pdot.active { background: var(--gold); }
+.pdot.done { background: var(--success); }
+.plbl { font-size: 9px; letter-spacing: 2.5px; color: var(--muted); text-transform: uppercase; margin-bottom: 20px; }
+.icard { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--r); padding: 22px 20px; text-align: center; margin-bottom: 20px; }
+.icard .ico { font-size: 28px; margin-bottom: 10px; }
+.icard .ititle { font-family: 'Cormorant Garamond', serif; font-size: 20px; font-weight: 400; margin-bottom: 6px; }
+.icard .isub { font-size: 12px; color: var(--muted); line-height: 1.6; letter-spacing: 0.3px; }
+.seq-wrap { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; min-height: 52px; margin: 16px 0 24px; }
+.chip { padding: 7px 14px; border-radius: 4px; font-size: 15px; font-weight: 500; letter-spacing: 0.5px; background: rgba(201,168,76,0.08); border: 1px solid rgba(201,168,76,0.25); color: var(--ivory); animation: chipIn 0.25s cubic-bezier(0.34,1.56,0.64,1); }
+@keyframes chipIn { from { transform: scale(0.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.qlbl { font-family: 'Cormorant Garamond', serif; font-size: 19px; font-weight: 400; text-align: center; margin-bottom: 18px; line-height: 1.4; }
+.choices { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 18px; }
+.choice { padding: 13px 8px; border-radius: 6px; font-size: 13px; font-weight: 500; text-align: center; background: var(--bg2); border: 1px solid rgba(255,255,255,0.08); color: var(--ivory); cursor: pointer; transition: border-color 0.15s; -webkit-user-select: none; user-select: none; }
+.choice:active { border-color: var(--gold); }
+.choice.correct { background: rgba(90,170,128,0.12); border-color: var(--success); color: var(--success); }
+.choice.wrong { background: rgba(204,85,85,0.12); border-color: var(--danger); color: var(--danger); }
+
+/* word recall */
+.word-bank { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 12px; }
+.wchip { padding: 8px 14px; border-radius: 4px; font-size: 13px; font-weight: 500; background: var(--bg3); border: 1px solid rgba(255,255,255,0.1); cursor: pointer; transition: all 0.15s; -webkit-user-select: none; user-select: none; }
+.wchip.sel { background: rgba(201,168,76,0.15); border-color: var(--gold); color: var(--gold); }
+.wchip.correct { background: rgba(90,170,128,0.12); border-color: var(--success); color: var(--success); pointer-events: none; }
+.wchip.wrong { background: rgba(204,85,85,0.12); border-color: var(--danger); color: var(--danger); pointer-events: none; }
+.wchip.missed { background: rgba(201,168,76,0.08); border-color: rgba(201,168,76,0.4); color: var(--gold2); pointer-events: none; }
+.aslots { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; min-height: 40px; margin-bottom: 12px; }
+.aslot { padding: 7px 14px; border-radius: 4px; font-size: 13px; font-weight: 500; background: transparent; border: 1px dashed rgba(201,168,76,0.3); color: var(--gold); min-width: 70px; text-align: center; }
+.submit-btn { display: block; width: 100%; padding: 14px; border-radius: 6px; font-size: 12px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; background: transparent; border: 1px solid var(--gold); color: var(--gold); cursor: pointer; font-family: 'Montserrat', sans-serif; }
+.submit-btn:active { background: rgba(201,168,76,0.1); }
+
+/* mic */
+.mic-status { text-align: center; padding: 16px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.mic-ring { width: 64px; height: 64px; border-radius: 50%; border: 1.5px solid var(--gold); display: flex; align-items: center; justify-content: center; font-size: 24px; }
+.mic-ring.listening { border-color: var(--gold2); box-shadow: 0 0 0 8px rgba(201,168,76,0.08), 0 0 0 16px rgba(201,168,76,0.04); animation: micPulse 1.8s ease-in-out infinite; }
+@keyframes micPulse { 0%,100% { box-shadow: 0 0 0 6px rgba(201,168,76,0.08),0 0 0 14px rgba(201,168,76,0.04); } 50% { box-shadow: 0 0 0 12px rgba(201,168,76,0.12),0 0 0 22px rgba(201,168,76,0.06); } }
+.mic-lbl { font-size: 10px; letter-spacing: 2px; color: var(--muted); text-transform: uppercase; }
+.transcript { background: var(--bg2); border-radius: 6px; border: 1px solid rgba(255,255,255,0.06); padding: 10px 14px; font-size: 13px; color: var(--muted); min-height: 40px; line-height: 1.5; text-align: center; margin-top: 4px; }
+
+/* result */
+.res { text-align: center; padding: 16px 0; }
+.res .re { font-size: 52px; margin-bottom: 12px; }
+.res .rt { font-family: 'Cormorant Garamond', serif; font-size: 28px; font-weight: 400; margin-bottom: 6px; }
+.res .rs { font-size: 12px; color: var(--muted); letter-spacing: 0.5px; line-height: 1.7; margin-bottom: 20px; }
+.abar-wrap { margin: 4px 0 16px; }
+.abar-lbl { font-size: 9px; letter-spacing: 2px; color: var(--muted); text-transform: uppercase; margin-bottom: 6px; text-align: center; }
+.abar-track { height: 2px; background: rgba(255,255,255,0.07); border-radius: 1px; overflow: hidden; }
+.abar-fill { height: 100%; background: var(--gold); width: 0%; }
+
+/* buttons */
+.btn { display: block; width: 100%; padding: 14px; border-radius: 6px; font-size: 11px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; font-family: 'Montserrat', sans-serif; border: none; cursor: pointer; margin-bottom: 10px; -webkit-user-select: none; user-select: none; }
+.btn:active { opacity: 0.8; }
+.btn-p { background: var(--gold); color: var(--bg); }
+.btn-g { background: transparent; color: var(--muted); border: 1px solid rgba(255,255,255,0.1); }
+.btn-row { display: flex; gap: 8px; }
+.btn-row .btn { flex: 1; margin-bottom: 0; }
+
+/* dialpad */
+.dialpad-display {
+  background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 8px; padding: 14px 18px; margin-bottom: 14px;
+  min-height: 52px; display: flex; align-items: center; justify-content: space-between;
+}
+.dialpad-digits {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 28px; font-weight: 300; letter-spacing: 6px;
+  color: var(--gold); flex: 1;
+  min-height: 36px;
+}
+.dialpad-digits.placeholder { color: var(--muted2); font-size: 14px; letter-spacing: 1px; font-family: 'Montserrat', sans-serif; }
+.dialpad-del {
+  width: 36px; height: 36px; border-radius: 6px;
+  background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08);
+  color: var(--muted); font-size: 18px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; -webkit-user-select: none; user-select: none;
+}
+.dialpad-del:active { background: rgba(204,85,85,0.15); border-color: var(--danger); color: var(--danger); }
+.dialpad-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  gap: 10px; margin-bottom: 12px;
+}
+.dkey {
+  aspect-ratio: 1.4;
+  border-radius: 8px; border: 1px solid rgba(255,255,255,0.08);
+  background: var(--bg2); color: var(--ivory);
+  font-family: 'Montserrat', sans-serif; font-size: 20px; font-weight: 500;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  transition: border-color 0.1s, background 0.1s;
+  -webkit-user-select: none; user-select: none;
+  position: relative;
+}
+.dkey:active { background: rgba(201,168,76,0.12); border-color: var(--gold); color: var(--gold); }
+.dkey .dkey-sub { position: absolute; bottom: 5px; font-size: 7px; letter-spacing: 1.5px; color: var(--muted2); text-transform: uppercase; }
+.dkey-zero { grid-column: 2; }
+.dialpad-submit {
+  display: block; width: 100%; padding: 14px;
+  border-radius: 6px; font-size: 11px; font-weight: 700;
+  letter-spacing: 2px; text-transform: uppercase;
+  background: var(--gold); color: var(--bg);
+  border: none; cursor: pointer; font-family: 'Montserrat', sans-serif;
+  margin-top: 4px; -webkit-user-select: none; user-select: none;
+}
+.dialpad-submit:active { opacity: 0.85; }
+.dialpad-submit:disabled { opacity: 0.3; cursor: default; }
+
+/* settings */
+.sh2 { font-family: 'Cormorant Garamond', serif; font-size: 24px; font-weight: 300; margin-bottom: 24px; letter-spacing: 2px; }
+.srow { display: flex; align-items: center; justify-content: space-between; background: var(--bg2); border: 1px solid rgba(255,255,255,0.05); border-radius: var(--r); padding: 14px 16px; margin-bottom: 10px; }
+.srow label { font-size: 13px; font-weight: 500; display: block; margin-bottom: 2px; }
+.srow small { font-size: 10px; color: var(--muted); }
+.tog { width: 42px; height: 22px; border-radius: 11px; background: rgba(255,255,255,0.1); position: relative; cursor: pointer; flex-shrink: 0; transition: background 0.2s; }
+.tog.on { background: var(--gold); }
+.tog::after { content: ''; position: absolute; width: 16px; height: 16px; border-radius: 50%; background: #fff; top: 3px; left: 3px; transition: transform 0.2s; }
+.tog.on::after { transform: translateX(20px); }
+.sel { background: rgba(201,168,76,0.08); color: var(--ivory); border: 1px solid var(--border); border-radius: 4px; padding: 5px 8px; font-size: 12px; font-family: 'Montserrat', sans-serif; }
+</style>
+</head>
+<body>
+
+<div id="pgUnlock">
+  <div class="uline"></div>
+  <div class="uem">🧠</div>
+  <div class="utitle">Memory<br>Trainer</div>
+  <div class="usub">Hands-free cognitive training.<br>Put your headphones in, then begin.</div>
+  <button id="btnUnlock">Begin Session</button>
+  <div class="uline"></div>
+</div>
+
+<div class="page" id="pgHome">
+  <div class="topbar">
+    <div class="wordmark">MemTrain</div>
+    <div class="badge" id="lvlBadge">Level 1</div>
+  </div>
+  <div class="home-hero">
+    <h1>Train your<br><em>memory</em></h1>
+    <p>Hands-free. Listen and respond.<br>The voice guides every step.</p>
+  </div>
+  <div class="divider"></div>
+  <div class="mode-list">
+    <div class="mcard" id="mNumbers"><div class="mi">🔢</div><div><div class="mn">Number Recall</div><div class="md">Hear a sequence of numbers — repeat them in order</div></div><div class="ma">›</div></div>
+    <div class="mcard" id="mWords"><div class="mi">📝</div><div><div class="mn">Word Memory</div><div class="md">Remember all the spoken words and say them back</div></div><div class="ma">›</div></div>
+    <div class="mcard" id="mMath"><div class="mi">➕</div><div><div class="mn">Mental Arithmetic</div><div class="md">Keep a running total as numbers are added and subtracted</div></div><div class="ma">›</div></div>
+    <div class="mcard" id="mStory"><div class="mi">📖</div><div><div class="mn">Story Details</div><div class="md">Listen to a short story, then answer a question</div></div><div class="ma">›</div></div>
+  </div>
+  <div class="stats-row">
+    <div class="sbox"><div class="sv" id="stStreak">0</div><div class="sl">Streak</div></div>
+    <div class="sbox"><div class="sv" id="stBest">0</div><div class="sl">Best</div></div>
+    <div class="sbox"><div class="sv" id="stPlayed">0</div><div class="sl">Played</div></div>
+  </div>
+</div>
+
+<div class="page" id="pgGame">
+  <div class="g-topbar">
+    <div class="g-mode" id="gMode">Numbers</div>
+    <div class="badge" id="gLvl">Level 1</div>
+  </div>
+  <div class="phase-bar"><div class="pdot" id="p0"></div><div class="pdot" id="p1"></div><div class="pdot" id="p2"></div></div>
+  <div class="plbl" id="pLbl">Listening</div>
+  <div id="gBody"></div>
+</div>
+
+<div class="page" id="pgSettings">
+  <div class="sh2">Settings</div>
+  <div class="srow"><div><label>Voice guidance</label><small>Speak instructions and results aloud</small></div><div class="tog on" id="togVoice"></div></div>
+  <div class="srow"><div><label>Speech rate</label><small>How quickly items are read to you</small></div><select class="sel" id="selRate"><option value="0.75">Slow</option><option value="0.85" selected>Normal</option><option value="1.0">Fast</option></select></div>
+  <div class="srow"><div><label>Starting level</label></div><select class="sel" id="selStart"><option value="1" selected>1</option><option value="3">3</option><option value="5">5</option><option value="10">10</option></select></div>
+  <div class="srow"><div><label>Answer method</label><small>How you respond to prompts</small></div><select class="sel" id="selInput"><option value="voice">Voice only</option><option value="tap">Tap only</option><option value="both" selected>Both</option></select></div>
+  <div style="margin-top:16px"><button class="btn btn-g" id="btnReset">Reset all progress</button></div>
+</div>
+
+<nav id="mainNav">
+  <button class="nb active" id="nbHome"><span class="ni">⌂</span><span>Home</span></button>
+  <button class="nb" id="nbSettings"><span class="ni">◈</span><span>Settings</span></button>
+</nav>
+
+<script>
+var $=function(id){return document.getElementById(id);};
+function wait(ms){return new Promise(function(r){setTimeout(r,ms);});}
+
+// ── CONFIG ──────────────────────────────────────────
+var cfg={voice:true,rate:0.85,startLevel:1,input:'both'};
+function loadCfg(){
+  try{Object.assign(cfg,JSON.parse(localStorage.getItem('mt_cfg')||'{}'));}catch(e){}
+  $('togVoice').className='tog'+(cfg.voice?' on':'');
+  $('selRate').value=cfg.rate; $('selStart').value=cfg.startLevel; $('selInput').value=cfg.input;
+}
+function saveCfg(){try{localStorage.setItem('mt_cfg',JSON.stringify(cfg));}catch(e){}}
+$('togVoice').addEventListener('click',function(){cfg.voice=!cfg.voice;this.className='tog'+(cfg.voice?' on':'');saveCfg();});
+$('selRate').addEventListener('change',function(){cfg.rate=parseFloat(this.value);saveCfg();});
+$('selStart').addEventListener('change',function(){cfg.startLevel=parseInt(this.value);saveCfg();});
+$('selInput').addEventListener('change',function(){cfg.input=this.value;saveCfg();});
+
+// ── STATS ───────────────────────────────────────────
+var st={streak:0,best:0,played:0,level:1};
+function loadSt(){try{Object.assign(st,JSON.parse(localStorage.getItem('mt_st')||'{}'));}catch(e){}refreshSt();}
+function saveSt(){try{localStorage.setItem('mt_st',JSON.stringify(st));}catch(e){}}
+function refreshSt(){
+  $('stStreak').textContent=st.streak;$('stBest').textContent=st.best;$('stPlayed').textContent=st.played;
+  var lv='Level '+st.level;$('lvlBadge').textContent=lv;$('gLvl').textContent=lv;
+}
+$('btnReset').addEventListener('click',function(){if(confirm('Reset all progress?')){st={streak:0,best:0,played:0,level:1};saveSt();refreshSt();}});
+
+// ── SCREENS ─────────────────────────────────────────
+function show(name){
+  ['Home','Game','Settings'].forEach(function(s){$('pg'+s).className='page'+(s.toLowerCase()===name?' active':'');});
+  $('nbHome').className='nb'+(name==='home'?' active':'');
+  $('nbSettings').className='nb'+(name==='settings'?' active':'');
+  $('mainNav').style.display=(name==='game')?'none':'flex';
+  if(name!=='game')cancelGame();
+}
+$('nbHome').addEventListener('click',function(){show('home');});
+$('nbSettings').addEventListener('click',function(){show('settings');});
+$('mNumbers').addEventListener('click',function(){startGame('numbers');});
+$('mWords').addEventListener('click',function(){startGame('words');});
+$('mMath').addEventListener('click',function(){startGame('math');});
+$('mStory').addEventListener('click',function(){startGame('story');});
+
+// ── TTS ─────────────────────────────────────────────
+var _pickedVoice=null;
+function pickVoice(){
+  if(!window.speechSynthesis)return null;
+  if(_pickedVoice)return _pickedVoice;
+  var vs=window.speechSynthesis.getVoices();
+  if(!vs.length)return null;
+  console.log('Voices available:',vs.map(function(v){return v.name+' ('+v.lang+')';}));
+  // Exact name matches first (best quality deep male voices on Android)
+  var priority=['Google UK English Male','Google UK English','en-gb-x-gba-local',
+    'en-gb-x-gba-network','Microsoft George','Daniel','Arthur','Oliver',
+    'Google US English Male','en-us-x-sfg-local','en-us-x-sfg-network'];
+  for(var p=0;p<priority.length;p++){
+    for(var i=0;i<vs.length;i++){
+      if(vs[i].name.toLowerCase().indexOf(priority[p].toLowerCase())!==-1){
+        console.log('Picked voice:',vs[i].name);_pickedVoice=vs[i];return vs[i];
+      }
+    }
+  }
+  // en-GB male fallback
+  var mHints=['male','man','david','james','daniel','george','arthur','oliver','william','richard','paul','peter','john','michael','robert','brian'];
+  var langs=['en-GB','en-AU','en-US'];
+  for(var li=0;li<langs.length;li++){
+    for(var i=0;i<vs.length;i++){
+      if(!vs[i].lang.toLowerCase().startsWith(langs[li].toLowerCase().substring(0,5)))continue;
+      var n=vs[i].name.toLowerCase();
+      for(var g=0;g<mHints.length;g++){if(n.indexOf(mHints[g])!==-1){_pickedVoice=vs[i];return vs[i];}}
+    }
+  }
+  // any English
+  for(var i=0;i<vs.length;i++){if(vs[i].lang.startsWith('en')){_pickedVoice=vs[i];return vs[i];}}
+  _pickedVoice=vs[0];return vs[0]||null;
+}
+
+function speak(text,rateOvr){
+  return new Promise(function(resolve){
+    if(!window.speechSynthesis||!cfg.voice){resolve();return;}
+    window.speechSynthesis.cancel();
+    setTimeout(function(){
+      var u=new SpeechSynthesisUtterance(text);
+      u.rate=rateOvr||cfg.rate; u.pitch=0.75; u.volume=1;
+      var v=pickVoice();if(v)u.voice=v;
+      window.__ttsRef=u;
+      var ki=setInterval(function(){if(window.speechSynthesis.paused)window.speechSynthesis.resume();},8000);
+      u.onend=function(){clearInterval(ki);window.__ttsRef=null;resolve();};
+      u.onerror=function(){clearInterval(ki);window.__ttsRef=null;resolve();};
+      window.speechSynthesis.speak(u);
+    },80);
+  });
+}
+
+// ── SPEECH RECOGNITION ──────────────────────────────
+var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+var recog=null,recogActive=false,recogCB=null;
+if(SR){
+  recog=new SR();
+  recog.continuous=true; recog.interimResults=false; recog.lang='en-US';
+  recog.onresult=function(e){
+    var t=e.results[e.results.length-1][0].transcript.toLowerCase().trim();
+    if(recogCB){var fn=recogCB;recogCB=null;fn(t);}
+  };
+  recog.onerror=function(){recogActive=false;};
+  recog.onend=function(){
+    recogActive=false;
+    if(gameActive&&recogCB){try{recog.start();recogActive=true;}catch(e){}}
+  };
+}
+function startListening(cb){
+  recogCB=cb;
+  if(!recog){if(cb)cb('');return;}
+  if(recogActive)return;
+  try{recog.start();recogActive=true;}catch(e){}
+}
+function stopListening(){
+  recogCB=null;
+  if(recog&&recogActive){try{recog.stop();}catch(e){}recogActive=false;}
+}
+
+// ── UNLOCK ──────────────────────────────────────────
+$('btnUnlock').addEventListener('click',function(){
+  if(window.speechSynthesis){var u=new SpeechSynthesisUtterance(' ');u.volume=0;window.speechSynthesis.speak(u);}
+  $('pgUnlock').style.display='none';
+  show('home');
+  var greet=function(){speak('Welcome to Memory Trainer. Choose a training mode to begin your session.',0.82);};
+  if(window.speechSynthesis){
+    if(window.speechSynthesis.getVoices().length>0){setTimeout(greet,500);}
+    else{window.speechSynthesis.addEventListener('voiceschanged',function(){setTimeout(greet,500);},{once:true});}
+  }
+});
+
+// ── GAME ────────────────────────────────────────────
+var gameActive=false,currentMode='',currentLevel=1,roundData=null,aaFrame=null;
+
+function cancelGame(){gameActive=false;if(window.speechSynthesis)window.speechSynthesis.cancel();stopListening();if(aaFrame){cancelAnimationFrame(aaFrame);aaFrame=null;}}
+
+function startGame(mode){
+  cancelGame();currentMode=mode;currentLevel=cfg.startLevel;
+  $('gMode').textContent=({numbers:'Number Recall',words:'Word Memory',math:'Mental Arithmetic',story:'Story Details'})[mode]||mode;
+  show('game');setTimeout(runRound,200);
+}
+
+function autoAdvance(ms,cb){
+  var fill=$('abarFill');if(!fill)return;
+  var start=Date.now();
+  var step=function(){
+    if(!gameActive)return;
+    var pct=Math.min(100,((Date.now()-start)/ms)*100);
+    fill.style.width=pct+'%';
+    if(pct<100){aaFrame=requestAnimationFrame(step);}else{cb();}
+  };
+  fill.style.width='0%';aaFrame=requestAnimationFrame(step);
+}
+
+async function runRound(){
+  gameActive=true;if(aaFrame){cancelAnimationFrame(aaFrame);aaFrame=null;}
+  pd(0,'active');pd(1,'');pd(2,'');
+  $('pLbl').textContent='Listening';$('gLvl').textContent='Level '+currentLevel;
+  roundData=buildRound(currentMode,currentLevel);
+  body('<div class="icard"><div class="ico">🎧</div><div class="ititle">Listen carefully</div><div class="isub">'+roundData.inst+'</div></div><div class="seq-wrap" id="sw"></div>');
+  await wait(300);if(!gameActive)return;
+  await speak(roundData.inst,0.8);
+  await wait(200);if(!gameActive)return;
+  for(var i=0;i<roundData.items.length;i++){
+    if(!gameActive)return;
+    var sw=$('sw');
+    if(sw){var c=document.createElement('div');c.className='chip';c.textContent=roundData.items[i].display;sw.appendChild(c);}
+    await speak(String(roundData.items[i].speak));await wait(150);
+  }
+  if(!gameActive)return;
+  await wait(400);
+  var sw2=$('sw');if(sw2)sw2.style.opacity='0.1';
+  pd(0,'done');pd(1,'active');$('pLbl').textContent='Recall';
+  await speak(roundData.q,0.85);if(!gameActive)return;
+  showRecall();
+  if(cfg.input==='voice'||cfg.input==='both'){
+    await wait(400);
+    startListening(function(heard){if(gameActive)onAnswer(heard);});
+    updateMicUI(true);
+  }
+}
+
+function showRecall(){
+  var h='<div class="qlbl">'+roundData.q+'</div>';
+  if(currentMode==='numbers'){
+    // always show dialpad; also show mic if voice enabled
+    h+=buildDialpad();
+    if(cfg.input!=='tap'){
+      h+='<div class="mic-status"><div class="mic-ring" id="micRing">🎤</div><div class="mic-lbl" id="micLbl">Or speak the numbers</div><div class="transcript" id="tbox">Listening…</div></div>';
+    }
+  } else if(currentMode==='words'){
+    h+=buildWordUI();
+    if(cfg.input!=='tap'){
+      h+='<div class="mic-status"><div class="mic-ring" id="micRing">🎤</div><div class="mic-lbl" id="micLbl">Ready</div><div class="transcript" id="tbox">Listening for your answer…</div></div>';
+    }
+  } else {
+    if(cfg.input!=='voice'&&roundData.choices){
+      h+='<div class="choices" id="cGrid">';
+      roundData.choices.forEach(function(c){h+='<div class="choice" data-v="'+c+'">'+c+'</div>';});
+      h+='</div>';
+    }
+    if(cfg.input!=='tap'){
+      h+='<div class="mic-status"><div class="mic-ring" id="micRing">🎤</div><div class="mic-lbl" id="micLbl">Ready</div><div class="transcript" id="tbox">Listening for your answer…</div></div>';
+    }
+  }
+  body(h);
+  var cg=$('cGrid');
+  if(cg)cg.querySelectorAll('.choice').forEach(function(el){el.addEventListener('click',function(){onAnswer(this.getAttribute('data-v'));});});
+  if(currentMode==='words')wireWordUI();
+  if(currentMode==='numbers')wireDialpad();
+}
+
+function updateMicUI(on){
+  var r=$('micRing'),l=$('micLbl');
+  if(r)r.className='mic-ring'+(on?' listening':'');
+  if(l)l.textContent=on?'Listening…':'Ready';
+}
+
+// ── WORD RECALL UI ──────────────────────────────────
+var selWords=[];
+function buildWordUI(){
+  var all=(roundData.correctWords.concat(roundData.distractors||[])).sort(function(){return Math.random()-0.5;});
+  var h='<div class="aslots" id="aslots"></div><div class="word-bank" id="wordBank">';
+  all.forEach(function(w){h+='<div class="wchip" data-w="'+w+'">'+w+'</div>';});
+  return h+'</div><button class="submit-btn" id="submitW">Submit Answer</button>';
+}
+function wireWordUI(){
+  selWords=[];
+  var bank=$('wordBank'),slots=$('aslots');
+  if(!bank||!slots)return;
+  bank.querySelectorAll('.wchip').forEach(function(el){
+    el.addEventListener('click',function(){
+      var w=this.getAttribute('data-w');
+      if(this.classList.contains('sel')){
+        this.classList.remove('sel');selWords=selWords.filter(function(x){return x!==w;});
+      } else {this.classList.add('sel');selWords.push(w);}
+      slots.innerHTML=selWords.map(function(sw){return '<div class="aslot">'+sw+'</div>';}).join('');
+    });
+  });
+  var sb=$('submitW');
+  if(sb)sb.addEventListener('click',function(){if(selWords.length>0)onAnswer(selWords.join(' '));});
+}
+
+// ── DIALPAD ─────────────────────────────────────────
+var dialEntry=[];
+var DIAL_KEYS=[
+  {d:'1',s:''},  {d:'2',s:'ABC'}, {d:'3',s:'DEF'},
+  {d:'4',s:'GHI'},{d:'5',s:'JKL'},{d:'6',s:'MNO'},
+  {d:'7',s:'PQRS'},{d:'8',s:'TUV'},{d:'9',s:'WXYZ'},
+  {d:'0',s:''}
+];
+function buildDialpad(){
+  var h='<div class="dialpad-display">'+
+    '<div class="dialpad-digits placeholder" id="dialDisplay">Enter sequence…</div>'+
+    '<div class="dialpad-del" id="dialDel">⌫</div>'+
+    '</div>'+
+    '<div class="dialpad-grid">';
+  // rows 1-9
+  DIAL_KEYS.slice(0,9).forEach(function(k){
+    h+='<div class="dkey" data-k="'+k.d+'">'+k.d+'<span class="dkey-sub">'+k.s+'</span></div>';
+  });
+  h+='</div>'+
+  // bottom row: empty | 0 | empty (phone layout)
+  '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px">'+
+  '<div></div>'+
+  '<div class="dkey dkey-zero" data-k="0">0</div>'+
+  '<div></div>'+
+  '</div>'+
+  '<button class="dialpad-submit" id="dialSubmit" disabled>Submit</button>';
+  return h;
+}
+function wireDialpad(){
+  dialEntry=[];
+  var display=$('dialDisplay'), submit=$('dialSubmit'), del=$('dialDel');
+  var expected=roundData.nums.length; // how many digits to enter
+
+  function refresh(){
+    if(dialEntry.length===0){
+      display.className='dialpad-digits placeholder';
+      display.textContent='Enter sequence…';
+    } else {
+      display.className='dialpad-digits';
+      display.textContent=dialEntry.join(' ');
+    }
+    submit.disabled=(dialEntry.length===0);
+  }
+
+  document.querySelectorAll('.dkey').forEach(function(el){
+    el.addEventListener('click',function(){
+      var k=this.getAttribute('data-k');
+      dialEntry.push(parseInt(k,10));
+      refresh();
+    });
+  });
+
+  if(del){
+    del.addEventListener('click',function(){
+      if(dialEntry.length>0){dialEntry.pop();refresh();}
+    });
+  }
+
+  if(submit){
+    submit.addEventListener('click',function(){
+      if(dialEntry.length>0)onAnswer(dialEntry.join(' '));
+    });
+  }
+
+  refresh();
+}
+
+// ── ANSWER ──────────────────────────────────────────
+async function onAnswer(answer){
+  if(!gameActive)return;
+  gameActive=false;stopListening();updateMicUI(false);
+  var ok=roundData.check(answer);
+  document.querySelectorAll('.choice').forEach(function(el){
+    var v=el.getAttribute('data-v');
+    if(roundData.check(v))el.className='choice correct';
+    else if(v===answer||v.toString()===answer.toString())el.className='choice wrong';
+  });
+  if(currentMode==='words'){
+    var cw=roundData.correctWords;
+    document.querySelectorAll('.wchip').forEach(function(el){
+      var w=el.getAttribute('data-w');
+      if(cw.indexOf(w)!==-1){el.className=el.classList.contains('sel')?'wchip correct':'wchip missed';}
+      else{if(el.classList.contains('sel'))el.className='wchip wrong';}
+    });
+  }
+  pd(1,'done');pd(2,'active');$('pLbl').textContent='Result';await wait(400);
+  st.played++;
+  if(ok){
+    st.streak++;if(st.streak>st.best)st.best=st.streak;
+    if(st.streak%3===0)st.level++;
+    saveSt();refreshSt();
+    await speak('Excellent. Correct. Your streak is now '+st.streak+'.');
+    addBody('<div class="res"><div class="re">✓</div><div class="rt">Correct</div><div class="rs">Streak: '+st.streak+' · Level '+currentLevel+'</div>'+
+      '<div class="abar-wrap"><div class="abar-lbl">Next round in 2 seconds</div><div class="abar-track"><div class="abar-fill" id="abarFill"></div></div></div>'+
+      '<button class="btn btn-p" id="bNext">Next Round Now</button><button class="btn btn-g" id="bHome">Back to Home</button></div>');
+    currentLevel=Math.min(currentLevel+1,50);
+  } else {
+    st.streak=0;saveSt();refreshSt();
+    await speak('Not quite. The correct answer was: '+roundData.ans+'. Let us try again.');
+    addBody('<div class="res"><div class="re">✗</div><div class="rt">Not Quite</div><div class="rs">Answer: '+roundData.ans+'</div>'+
+      '<div class="abar-wrap"><div class="abar-lbl">Retrying in 2.5 seconds</div><div class="abar-track"><div class="abar-fill" id="abarFill"></div></div></div>'+
+      '<div class="btn-row"><button class="btn btn-p" id="bNext">Try Again</button><button class="btn btn-g" id="bHome">Home</button></div></div>');
+    currentLevel=Math.max(1,currentLevel-1);
+  }
+  $('bNext').addEventListener('click',function(){if(aaFrame)cancelAnimationFrame(aaFrame);gameActive=true;runRound();});
+  $('bHome').addEventListener('click',function(){if(aaFrame)cancelAnimationFrame(aaFrame);show('home');});
+  var ms=ok?2000:2500;gameActive=true;
+  autoAdvance(ms,function(){if(gameActive){gameActive=true;runRound();}});
+}
+
+function pd(i,s){$('p'+i).className='pdot'+(s?' '+s:'');}
+function body(h){$('gBody').innerHTML=h;}
+function addBody(h){$('gBody').innerHTML+=h;}
+
+// ── WORD LISTS ───────────────────────────────────────
+var WL_EASY=['apple','river','cloud','chair','lamp','book','stone','frog','cup','hat','tree','bird','fish','door','bell','rain','sand','fire','leaf','moon','bread','clock','glass','horse','light','wind','snow','grass','heart','dream','smile','floor','voice','space','table','brush','sleep','water','tiger','paper','house','phone','plane','train','beach','swamp','tower','dance','juice','storm'];
+var WL_MID=['crystal','harbor','meadow','spiral','shadow','thunder','voyage','lantern','marble','whisper','anchor','cobalt','sunset','mirror','fossil','canyon','velvet','mosaic','breeze','pillar','falcon','glacier','cipher','riddle','sonnet','goblin','fable','compass','beacon','torrent','zenith','nimble','ravine','cavern','solace','mantle','ponder','quartz','serpent','asylum','cloister','estuary','fjord','grotto','hamlet','isthmus','jetsam','kestrel','lentil'];
+var WL_HARD=['ephemeral','labyrinth','serendipity','eloquence','cryptic','soliloquy','vivacious','melancholy','omniscient','parchment','chrysalis','luminescent','cacophony','reverie','enigmatic','catharsis','incandescent','archipelago','perennial','antithesis','sycophant','perspicacious','equivocal','sanguine','loquacious','tenacious','recalcitrant','ebullient','perfidious','magnanimous','lachrymose','obfuscate','penumbra','synecdoche','verisimilitude','ambivalent','chimera','diatribe','elegy','fugue'];
+var WL_EXPERT=['concatenate','epistemological','jurisprudence','phenomenological','circumlocution','extrapolation','metamorphosis','quintessential','hermeneutics','teleological','antediluvian','kaleidoscopic','phantasmagorical','circumnavigation','transmogrification','disproportionate','inconsequential','anthropomorphic','anachronistic','idiosyncratic','supererogatory','circumspection','equanimity','defenestration','loquaciousness','perspicacity','sesquipedalian','verisimilar','prestidigitation','solipsism'];
+
+function getPool(level){
+  if(level<=10)return WL_EASY;
+  if(level<=25)return WL_EASY.concat(WL_MID);
+  if(level<=40)return WL_MID.concat(WL_HARD);
+  return WL_HARD.concat(WL_EXPERT);
+}
+function wordCount(level){return Math.min(3+Math.floor((level-1)*0.18),12);}
+function shuffle(a){return a.slice().sort(function(){return Math.random()-0.5;});}
+
+// ── ROUND BUILDERS ───────────────────────────────────
+function buildRound(mode,level){
+  if(mode==='numbers')return bNums(level);
+  if(mode==='words')return bWords(level);
+  if(mode==='math')return bMath(level);
+  return bStory();
+}
+
+function bNums(level){
+  var len=Math.min(3+Math.floor((level-1)*0.4),14);
+  var nums=Array.from({length:len},function(){return Math.floor(Math.random()*9)+1;});
+  var correct=nums.join(' ');
+  return{
+    inst:'I will read '+len+' numbers. Use the keypad to enter them in order.',
+    items:nums.map(function(n){return{display:n,speak:n};}),
+    q:'Enter the numbers in order using the keypad.',
+    ans:correct, choices:null, nums:nums,
+    check:function(a){
+      var words2num={'zero':0,'one':1,'two':2,'three':3,'four':4,'five':5,'six':6,'seven':7,'eight':8,'nine':9,'oh':0,'nought':0};
+      var str=a.toString().toLowerCase().trim();
+      // replace spoken words with digits
+      str=str.replace(/\b(zero|one|two|three|four|five|six|seven|eight|nine|oh|nought)\b/g,function(m){return words2num[m];});
+      var p=str.replace(/[^0-9 ,]/g,'').trim().split(/[\s,]+/).filter(Boolean).map(Number);
+      return p.length===nums.length&&p.every(function(v,i){return v===nums[i];});
+    }
+  };
+}
+
+function bWords(level){
+  var count=wordCount(level);
+  var pool=shuffle(getPool(level));
+  var words=pool.slice(0,count);
+  var distractors=pool.slice(count,count+Math.min(count,6));
+  return{inst:'I will read '+count+' words. Remember all of them.',items:words.map(function(w){return{display:w,speak:w};}),
+    q:'Tap every word you heard, then submit.',ans:words.join(', '),correctWords:words,distractors:distractors,choices:null,
+    check:function(a){var given=a.toLowerCase().split(/[\s,]+/).filter(Boolean);var hit=words.filter(function(w){return given.indexOf(w.toLowerCase())!==-1;});var wrong=given.filter(function(g){return words.map(function(x){return x.toLowerCase();}).indexOf(g)===-1;}).length;return hit.length===words.length&&wrong===0;}};
+}
+
+function bMath(level){
+  var cnt=Math.min(2+Math.floor((level-1)*0.35),12);
+  var start=Math.floor(Math.random()*10)+5,run=start,ops=[];
+  for(var i=0;i<cnt;i++){var add=Math.random()>0.4,n=Math.floor(Math.random()*(level<10?5:9))+1;run=add?run+n:run-n;ops.push({display:(add?'+':'-')+n,speak:(add?'plus ':'minus ')+n});}
+  var correct=run;
+  var choices=[correct,correct+1,correct-1,correct+2].sort(function(){return Math.random()-0.5;}).map(String);
+  return{inst:'Keep a running total. Start with '+start+', then add or subtract each number I give you.',items:[{display:start,speak:'Starting number: '+start}].concat(ops),q:'What is your final total?',ans:String(correct),choices:choices,
+    check:function(a){return parseInt(a.replace(/[^0-9\-]/g,''))===correct;}};
+}
+
+var STORIES=[
+  {t:'Maria drove her blue Honda to the Oak Street library. She returned three books and borrowed five new ones. On her way home she stopped at a green coffee shop on Fifth Avenue.',q:'How many books did Maria borrow from the library?',a:'five',c:['three','four','five','six']},
+  {t:"Tom's flight to Denver departed at seven in the morning and landed at nine thirty. He had a noon meeting with the sales team on the twelfth floor of the Skyline Building.",q:"How long was Tom's flight?",a:'two and a half hours',c:['two hours','two and a half hours','three hours','one hour']},
+  {t:'The bakery on Maple Lane opened at six in the morning. By ten o clock they had sold forty croissants and twenty five muffins, and expected sixty more pastries before lunch.',q:'How many muffins were sold by ten o clock?',a:'twenty five',c:['twenty','twenty five','forty','sixty']},
+  {t:'Sarah has three cats and two dogs. Her neighbour Jake has twice as many pets as Sarah. His sister owns only one parrot.',q:'How many pets does Jake have in total?',a:'ten',c:['five','eight','ten','twelve']},
+  {t:'The museum opened its new exhibition on Tuesday. By Friday, four hundred and twelve visitors had attended. The curator expected double that number by the following weekend.',q:'How many visitors attended by Friday?',a:'four hundred and twelve',c:['four hundred','four hundred and twelve','eight hundred','two hundred']},
+];
+function bStory(){
+  var s=STORIES[Math.floor(Math.random()*STORIES.length)];
+  return{inst:'I will read you a short story. Listen carefully, then answer the question.',items:[{display:'📖',speak:s.t}],q:s.q,ans:s.a,choices:s.c,
+    check:function(a){var al=a.toLowerCase();return al.indexOf(s.a.split(' ')[0].toLowerCase())!==-1||al.indexOf(s.a.toLowerCase())!==-1;}};
+}
+
+// ── SERVICE WORKER ───────────────────────────────────
+if('serviceWorker' in navigator){
+  window.addEventListener('load',function(){
+    navigator.serviceWorker.register('sw.js').then(function(reg){
+      console.log('SW registered, scope:',reg.scope);
+    }).catch(function(e){console.log('SW registration failed:',e);});
+  });
+}
+
+// ── INIT ────────────────────────────────────────────
+loadCfg();loadSt();
+if(window.speechSynthesis){
+  window.speechSynthesis.getVoices();
+  window.speechSynthesis.addEventListener('voiceschanged',function(){_pickedVoice=null;window.speechSynthesis.getVoices();});
+}
+</script>
+</body>
+</html>
